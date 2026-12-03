@@ -8,6 +8,7 @@ import { selectedObjs } from '~/state/selection'
 import { can, permBit, settingBool } from '~/state/session'
 import { narrow } from '~/state/viewport'
 import type { MenuItem } from '~/ui/Menu'
+import { enabled as pluginsEnabled, invokePlugin, menuItems as pluginMenuItems } from '~/plugins/engine'
 import { actionById, runAction, type ActionCtx, type ActionId, type ActionTarget } from './actions'
 import { pageFolder } from './location'
 
@@ -39,7 +40,7 @@ export function buildCtx(open?: (o: Obj) => void, target?: ActionTarget): Action
 /** Separator between neighbours from different groups. The key order is the menu order (spec §8.5). */
 const GROUP: Record<ActionId, number> = {
   open: 0, openNewTab: 0, download: 1, packageDownload: 1, copyLink: 1, copyPath: 1, rename: 2, batchRename: 2,
-  copyTo: 3, moveTo: 3, cut: 3, copy: 3, delete: 4, share: 5, decompress: 5, details: 5,
+  copyTo: 3, moveTo: 3, cut: 3, copy: 3, delete: 4, share: 5, decompress: 5, favorite: 5, details: 5,
   mkdir: 6, newFile: 6, upload: 7, uploadFolder: 7, offlineDownload: 7, paste: 8, removeEmptyDirs: 8, refresh: 9, selectAll: 9,
 }
 
@@ -64,7 +65,11 @@ export function menuItems(ids: readonly ActionId[], c: ActionCtx, groups = true,
 export function contextMenu(c: ActionCtx, after?: (id: ActionId) => void): MenuItem[] {
   const all = Object.keys(GROUP) as ActionId[]
   const items = menuItems(all, c, true, after)
-  return c.target === 'blank' ? [...items, ...(items.length ? [{ separator: true } as const] : []), ...viewItems({ dates: !narrow() })] : items
+  const plug = pluginsEnabled() && c.target !== 'blank'
+    ? pluginMenuItems().map<MenuItem>((p) => ({ id: 'plugin-' + p.id, label: p.label, onSelect: () => invokePlugin(p.id) }))
+    : []
+  const base = c.target === 'blank' ? [...items, ...(items.length ? [{ separator: true } as const] : []), ...viewItems({ dates: !narrow() })] : items
+  return plug.length ? [...base, { separator: true }, ...plug] : base
 }
 
 /** The toolbar's 上传 menu: files or a folder, then the two options every upload uses, remembered (spec §8.9). */

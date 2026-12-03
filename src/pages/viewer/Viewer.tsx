@@ -8,7 +8,7 @@ import { detailsDialog } from '~/pages/files/dialogs/DetailsDialog'
 import { copyLines, linkOf, saveLink } from '~/pages/files/fileOps'
 import type { LeaveGuard } from '~/pages/files/location'
 import { hrefFor } from '~/state/router'
-import { setting } from '~/state/session'
+import { setting, settingBool } from '~/state/session'
 import { narrow } from '~/state/viewport'
 import { Spinner } from '~/ui/Feedback'
 import { Select } from '~/ui/Field'
@@ -26,8 +26,10 @@ const ImageView = lazy(() => import('./ImageView').then((m) => ({ default: m.Ima
 const TextView = lazy(() => import('./TextView').then((m) => ({ default: m.TextView })))
 const MarkdownView = lazy(() => import('./MarkdownView').then((m) => ({ default: m.MarkdownView })))
 const VideoView = lazy(() => import('./VideoView').then((m) => ({ default: m.VideoView })))
+const ArtVideoView = lazy(() => import('./ArtVideoView').then((m) => ({ default: m.ArtVideoView })))
 const AudioView = lazy(() => import('./AudioView').then((m) => ({ default: m.AudioView })))
 const PdfView = lazy(() => import('./PdfView').then((m) => ({ default: m.PdfView })))
+const ArchiveView = lazy(() => import('./ArchiveView').then((m) => ({ default: m.ArchiveView })))
 const IframeView = lazy(() => import('./IframeView').then((m) => ({ default: m.IframeView })))
 const Unsupported = lazy(() => import('./Unsupported').then((m) => ({ default: m.Unsupported })))
 
@@ -236,7 +238,9 @@ export function Viewer(props: ViewerProps) {
                         <ImageView ctx={ctx} />
                       </Match>
                       <Match when={kind() === 'video'}>
-                        <VideoView ctx={ctx} />
+                        <Show when={settingBool('enhanced_player')} fallback={<VideoView ctx={ctx} />}>
+                          <ArtVideoView ctx={ctx} />
+                        </Show>
                       </Match>
                       <Match when={kind() === 'audio'}>
                         <AudioView ctx={ctx} />
@@ -249,6 +253,9 @@ export function Viewer(props: ViewerProps) {
                       </Match>
                       <Match when={kind() === 'pdf'}>
                         <PdfView ctx={ctx} />
+                      </Match>
+                      <Match when={kind() === 'archive'}>
+                        <ArchiveView ctx={ctx} />
                       </Match>
                     </Switch>
                   </Suspense>

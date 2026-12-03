@@ -8,6 +8,7 @@ import { hrefFor, navigate } from '~/state/router'
 import { dispatchSel } from '~/state/selection'
 import { Perm } from '~/state/session'
 import type { IconName } from '~/ui/Icon'
+import * as favoriteOps from './favoriteOps'
 import * as ops from './fileOps'
 import * as lazyOps from './lazyOps'
 import { refreshDirs } from './ops'
@@ -40,7 +41,7 @@ export interface ActionCtx {
 
 export type ActionId =
   | 'open' | 'openNewTab' | 'download' | 'packageDownload' | 'copyLink' | 'copyPath' | 'rename' | 'batchRename' | 'copyTo' | 'moveTo' | 'cut' | 'copy'
-  | 'paste' | 'delete' | 'share' | 'decompress' | 'details' | 'mkdir' | 'newFile' | 'upload' | 'uploadFolder' | 'offlineDownload' | 'removeEmptyDirs' | 'refresh' | 'selectAll'
+  | 'paste' | 'delete' | 'share' | 'decompress' | 'favorite' | 'details' | 'mkdir' | 'newFile' | 'upload' | 'uploadFolder' | 'offlineDownload' | 'removeEmptyDirs' | 'refresh' | 'selectAll'
 
 export interface FileAction {
   id: ActionId
@@ -102,6 +103,7 @@ const DEFS: Def[] = [
     id: 'decompress', label: 'act.decompress', perm: (c) => c.can(Perm.Decompress),
     shape: (c) => c.target === 'file' && c.selection.length === 1 && fileKind(c.selection[0]!) === 'archive', run: ops.decompress,
   },
+  { id: 'favorite', label: 'act.favorite', perm: always, shape: single, run: (c) => favoriteOps.favoriteMenu(c) },
   { id: 'details', label: 'act.details', icon: 'info', perm: always, shape: single, run: ops.details },
   { id: 'mkdir', label: 'act.mkdir', icon: 'plus', perm: canWrite, shape: (c) => c.target === 'blank', run: ops.mkdir },
   { id: 'newFile', label: 'act.newFile', perm: canWrite, shape: (c) => c.target === 'blank', run: ops.newFile },

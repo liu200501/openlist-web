@@ -3,7 +3,7 @@ import { TEXT_EXTS } from '~/lib/filetype'
 import { fillUrlTemplate } from '~/lib/links'
 import { extname } from '~/lib/path'
 
-export type ViewKind = 'image' | 'video' | 'audio' | 'markdown' | 'text' | 'pdf' | 'iframe' | 'none'
+export type ViewKind = 'image' | 'video' | 'audio' | 'markdown' | 'text' | 'pdf' | 'archive' | 'iframe' | 'none'
 
 /** One entry of the `iframe_previews` setting that applies to a file: a name and its URL template. */
 export interface IframePreview {
@@ -55,6 +55,7 @@ export function viewKindOf(o: Pick<Obj, 'name' | 'type'>, iframes: readonly Ifra
   const ext = extname(o.name)
   if (ext === 'md' || ext === 'markdown') return 'markdown'
   if (ext === 'pdf') return 'pdf'
+  if (['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'zst'].includes(ext)) return 'archive'
   if (o.type === 4 || TEXT_EXTS.has(ext)) return 'text'
   return iframes.length ? 'iframe' : 'none'
 }

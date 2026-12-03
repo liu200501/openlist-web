@@ -1,5 +1,6 @@
 import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { t } from '~/i18n'
+import { decodeHeic, isHeif } from '~/lib/heic'
 import { Spinner } from '~/ui/Feedback'
 import type { ViewCtx } from './context'
 import { Failed, ToolButton, Tools } from './parts'
@@ -19,6 +20,8 @@ export function ImageView(props: { ctx: ViewCtx }) {
   let box!: HTMLDivElement
   const [nat, setNat] = createSignal<{ w: number; h: number } | null>(null)
   const [broken, setBroken] = createSignal(false)
+  const [decoded, setDecoded] = createSignal<string | null>(null)
+  const [decoding, setDecoding] = createSignal(false)
   const [area, setArea] = createSignal({ w: 0, h: 0 })
   const [rot, setRot] = createSignal(0)
   /** null: fitted to the window. */
@@ -131,6 +134,20 @@ export function ImageView(props: { ctx: ViewCtx }) {
     }
   }
 
+  /** Native decode failed: for HEIC/HEIF try libheif, otherwise give up. */
+  const onBroken = () => {
+    if (isHeif(ctx.data.name) && !decoded()) {
+      setDecoding(true)
+      void decodeHeic(ctx.data.raw_url, ctx.data.name).then((url) => {
+        setDecoding(false)
+        if (url) setDecoded(url)
+        else setBroken(true)
+      })
+    } else {
+      setBroken(true)
+    }
+  }
+
   onMount(() => {
     const measure = () => setArea({ w: box.clientWidth, h: box.clientHeight })
     measure()
@@ -171,7 +188,7 @@ export function ImageView(props: { ctx: ViewCtx }) {
       >
         <Show when={!broken()} fallback={<Failed title={t('viewer.image_failed')} download={ctx.download} />}>
           <img
-            src={ctx.data.raw_url}
+            src={decoded() ?? ctx.data.raw_url}
             alt={ctx.data.name}
             draggable={false}
             referrerpolicy="no-referrer"
@@ -180,7 +197,7 @@ export function ImageView(props: { ctx: ViewCtx }) {
               // No natural size (per spec, an SVG with only a viewBox): the window is its box and it scales inside it.
               setNat(w && h ? { w, h } : { w: area().w || 300, h: area().h || 150 })
             }}
-            onError={() => setBroken(true)}
+            onError={onBroken}
             style={
               nat()
                 ? {
@@ -191,7 +208,7 @@ export function ImageView(props: { ctx: ViewCtx }) {
                 : { visibility: 'hidden' }
             }
           />
-          <Show when={!nat()}>
+          <Show when={!nat() || decoding()}>
             <div class="vw-wait">
               <Spinner />
             </div>

@@ -1,4 +1,5 @@
 import { createMemo, createResource, Show } from 'solid-js'
+import { hasMath, hasMermaid, loadMathRenderer, renderMermaidBlocks } from '~/lib/markdown-extras'
 import { Spinner } from './Feedback'
 
 type Libs = { parse: (src: string) => string; sanitize: (html: string) => string }
@@ -21,7 +22,8 @@ const XLINK = 'http://www.w3.org/1999/xlink'
 
 /**
  * Each sanitized element: an HTML link opens a new tab; any other link (SVG `<a>`, MathML `href`) loses its target;
- * classes are kept only as code languages (`language-*`), so a document cannot dress up as an app dialog in its box.
+ * classes are kept only as code languages (`language-*`) and mermaid wrappers, so a document cannot dress up as an app
+ * dialog in its box.
  */
 function harden(el: Element): void {
   if (el.namespaceURI === XHTML && el.localName === 'a') {
@@ -40,11 +42,7 @@ function harden(el: Element): void {
   else el.removeAttribute('class')
 }
 
-/**
- * Each table goes in a box of its own that scrolls sideways (`.md-wide`), so a wide one scrolls by itself, not the whole
- * document: on a phone a swipe beside it still switches files, and the table keeps its table semantics (no
- * `display: block` on it). The class is the app's: `harden` has already stripped the document's own classes.
- */
+/** Each table goes in a box of its own that scrolls sideways (`.md-wide`). */
 function wrapTables(root: Element): void {
   for (const table of root.querySelectorAll('table')) {
     const box = root.ownerDocument.createElement('div')
@@ -58,7 +56,6 @@ function wrapTables(root: Element): void {
 function loadLibs(): Promise<Libs> {
   if (libs) return libs
   const p = (libs = Promise.all([import('marked'), import('dompurify')]).then(([{ Marked }, { default: DOMPurify }]) => {
-    // Task-list boxes as marks: they would be <input>s, which are not allowed.
     const md = new Marked({ renderer: { checkbox: ({ checked }) => (checked ? '☑ ' : '☐ ') } })
     DOMPurify.addHook('afterSanitizeAttributes', (node) => {
       if (node.nodeType === 1) harden(node as Element)
@@ -72,23 +69,41 @@ function loadLibs(): Promise<Libs> {
       },
     }
   }))
-  // Do not cache a failure: a later mount may retry after a transient chunk error.
   p.catch(() => {
     if (libs === p) libs = undefined
   })
   return p
 }
 
-/** Renders sanitized Markdown. Falls back to plain text if the libraries fail to load. */
+/**
+ * Renders sanitized Markdown with on-demand Mermaid/KaTeX. Diagrams and math libraries are loaded only for documents
+ * that actually contain their syntax; the SVG and math markup still pass through DOMPurify before being mounted.
+ */
 export function Markdown(props: { source: string }) {
   const [lib] = createResource(loadLibs)
+  const [extras] = createResource(async () => {
+    const src = props.source
+    const mermaid = hasMermaid(src) ? await renderMermaidBlocks(src) : []
+    const math = hasMath(src) ? await loadMathRenderer() : null
+    return { mermaid, math }
+  })
   const html = createMemo(() => {
     const l = lib.state === 'ready' ? lib() : undefined
-    return l ? l.sanitize(l.parse(props.source)) : ''
+    if (!l) return ''
+    let src = props.source
+    const ex = extras.state === 'ready' ? extras() : undefined
+    if (ex?.mermaid.length) {
+      for (const b of ex.mermaid) if (b.svg) src = src.replace(b.fence, `\n<div class="md-mermaid">${b.svg}</div>\n`)
+    }
+    let out = l.sanitize(l.parse(src))
+    if (ex?.math) out = ex.math(out)
+    // Re-sanitize after adding generated SVG/math markup (DOMPurify is idempotent and keeps our harden hook).
+    return ex?.mermaid.length || ex?.math ? l.sanitize(out) : out
   })
+  const ready = () => lib.state === 'ready' && extras.state === 'ready'
   return (
-    <Show when={!lib.error} fallback={<pre class="md">{props.source}</pre>}>
-      <Show when={lib()} fallback={<Spinner />}>
+    <Show when={!lib.error && !extras.error} fallback={<pre class="md">{props.source}</pre>}>
+      <Show when={ready()} fallback={<Spinner />}>
         <div class="md" innerHTML={html()} />
       </Show>
     </Show>

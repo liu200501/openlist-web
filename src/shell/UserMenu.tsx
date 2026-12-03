@@ -9,6 +9,7 @@ import { Button, IconButton } from '~/ui/Button'
 import { confirmDialog } from '~/ui/Dialog'
 import { Icon } from '~/ui/Icon'
 import { openMenuFrom, type MenuItem } from '~/ui/Menu'
+import { enabled as pluginsEnabled, setEnabled as setPluginsEnabled } from '~/plugins/engine'
 
 const LOCALES: { id: Locale; label: string }[] = [
   { id: 'zh-CN', label: '中文' },
@@ -26,6 +27,14 @@ function buildItems(): MenuItem[] {
   ]
   if (isAdmin() || permBit(Perm.Share)) {
     top.push({ id: 'shares', label: t('user.shares'), icon: 'share', onSelect: () => void navigateGuarded('/@manage/shares') })
+  }
+  if (isAdmin()) {
+    top.push({
+      id: 'plugins',
+      label: t('user.plugins'),
+      checked: pluginsEnabled(),
+      onSelect: () => setPluginsEnabled(!pluginsEnabled()),
+    })
   }
   return [
     ...top,
