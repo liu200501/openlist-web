@@ -70,7 +70,9 @@ export function ArtVideoView(props: { ctx: ViewCtx }) {
         }
         const danmaku = (ctx.data as unknown as { danmaku?: string }).danmaku
         if (dmMod?.default && danmaku) {
-          plugins.push(dmMod.default({ danmaku }))
+          // The danmuku plugin factory takes its own option shape; call it loosely to avoid Option cross-checks.
+          const factory = dmMod.default as unknown as (o: Record<string, unknown>) => unknown
+          plugins.push(factory({ danmaku }))
         }
         if (plugins.length) option.plugins = plugins
 

@@ -27,8 +27,9 @@ export async function decodeHeic(url: string, name: string, signal?: AbortSignal
     const buf = await res.arrayBuffer()
     if (signal?.aborted) return null
     libPromise ??= import('libheif-js')
-    const mod = await libPromise
-    const instantiate = mod.default?.instantiate ?? mod.instantiate
+    const mod = await libPromise as unknown as Record<string, unknown>
+    const inner = (mod.default ?? mod) as Record<string, unknown>
+    const instantiate = inner.instantiate as (() => Promise<unknown>) | undefined
     if (typeof instantiate !== 'function') return null
     const heif = await instantiate() as Record<string, unknown>
     // Different libheif-js builds expose different entry points; probe the common ones.
