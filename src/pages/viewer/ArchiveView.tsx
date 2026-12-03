@@ -7,7 +7,6 @@ import { encodePath } from '~/lib/path'
 import { Button } from '~/ui/Button'
 import { Spinner } from '~/ui/Feedback'
 import type { ViewCtx } from './context'
-import '~/styles/archive.css'
 
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|avif|svg)$/i
 

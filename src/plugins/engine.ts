@@ -39,7 +39,7 @@ export async function start(): Promise<void> {
   if (!enabled() || worker || fetching) return
   fetching = true
   try {
-    const r = await get<PluginItem[]>('/public/plugins')
+    const r = await get<PluginItem[]>('/public/plugins', undefined)
     fetching = false
     if (r.code !== 200 || !Array.isArray(r.data) || !r.data.length) return
     const safe = r.data

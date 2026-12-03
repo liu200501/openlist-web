@@ -103,7 +103,7 @@ const DEFS: Def[] = [
     id: 'decompress', label: 'act.decompress', perm: (c) => c.can(Perm.Decompress),
     shape: (c) => c.target === 'file' && c.selection.length === 1 && fileKind(c.selection[0]!) === 'archive', run: ops.decompress,
   },
-  { id: 'favorite', label: 'act.favorite', perm: always, shape: single, run: (c) => favoriteOps.favoriteMenu(c) },
+  { id: 'favorite', label: 'act.favorite', perm: (c) => c.can(Perm.Write), shape: single, run: (c) => favoriteOps.favoriteMenu(c) },
   { id: 'details', label: 'act.details', icon: 'info', perm: always, shape: single, run: ops.details },
   { id: 'mkdir', label: 'act.mkdir', icon: 'plus', perm: canWrite, shape: (c) => c.target === 'blank', run: ops.mkdir },
   { id: 'newFile', label: 'act.newFile', perm: canWrite, shape: (c) => c.target === 'blank', run: ops.newFile },
@@ -127,7 +127,7 @@ const DEFS: Def[] = [
 
 /** Everything that changes files or folders; hits of a search are never offered these. */
 const WRITES = new Set<ActionId>([
-  'rename', 'batchRename', 'copyTo', 'moveTo', 'cut', 'copy', 'paste', 'delete', 'decompress',
+  'rename', 'batchRename', 'copyTo', 'moveTo', 'cut', 'copy', 'paste', 'delete', 'decompress', 'favorite',
   'mkdir', 'newFile', 'upload', 'uploadFolder', 'offlineDownload', 'removeEmptyDirs',
 ])
 

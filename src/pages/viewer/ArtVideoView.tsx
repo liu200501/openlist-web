@@ -4,7 +4,6 @@ import { Spinner } from '~/ui/Feedback'
 import { Button } from '~/ui/Button'
 import type { ViewCtx } from './context'
 import { createSubtitles } from './subs'
-import '~/styles/art-video.css'
 
 type ArtInstance = { destroy: (b?: boolean) => void }
 

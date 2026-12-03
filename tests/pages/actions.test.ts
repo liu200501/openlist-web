@@ -35,7 +35,7 @@ describe('actionsFor', () => {
 
   it('offers everything for a single archive to an admin', () => {
     expect(ids({ target: 'file', can: () => true, write: true, selection: [zip] })).toEqual([
-      'open', 'openNewTab', 'download', 'copyLink', 'rename', 'copyTo', 'moveTo', 'cut', 'copy', 'delete', 'share', 'decompress', 'details',
+      'open', 'openNewTab', 'download', 'copyLink', 'rename', 'copyTo', 'moveTo', 'cut', 'copy', 'delete', 'share', 'decompress', 'favorite', 'details',
     ])
   })
 
@@ -46,7 +46,7 @@ describe('actionsFor', () => {
 
   it('has folder and multi-selection menus', () => {
     expect(ids({ target: 'folder', selection: [obj('d', true)] })).toEqual([
-      'open', 'openNewTab', 'packageDownload', 'copyPath', 'rename', 'copyTo', 'moveTo', 'cut', 'copy', 'delete', 'share', 'details',
+      'open', 'openNewTab', 'packageDownload', 'copyPath', 'rename', 'copyTo', 'moveTo', 'cut', 'copy', 'delete', 'share', 'favorite', 'details',
     ])
     expect(ids({ target: 'multi', selection: [obj('a'), obj('b')] })).toEqual([
       'packageDownload', 'copyLink', 'batchRename', 'copyTo', 'moveTo', 'cut', 'copy', 'delete', 'share',

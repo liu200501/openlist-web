@@ -14,8 +14,10 @@ export function hasMermaid(src: string): boolean {
 }
 
 export function hasMath(src: string): boolean {
-  // Inline `$...$`, display `$$...$$`, or \(...\) / \[...\].
-  return /\$\$[\s\S]+?\$\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|\$[^$\n]+\$/.test(src)
+  // Display `$$...$$`, \(...\) / \[...\] are unambiguous. Inline `$...$` must not look like currency: the opening `$`
+  // is not preceded by a digit and is followed by a non-space, and the closing `$` is not followed by a digit.
+  if (/\$\$[\s\S]+?\$\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/.test(src)) return true
+  return /(?<!\d)\$[^\s$][^\n$]*\$(?!\d)/.test(src)
 }
 
 /** Renders every Mermaid fence; the caller replaces the fenced code blocks with the returned SVG strings. */

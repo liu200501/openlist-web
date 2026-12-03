@@ -24,4 +24,4 @@ export const favoriteRemove = (path: string, mountPath?: string): Promise<Resp<n
   post('/admin/storage/collect/remove', { path, mount_path: mountPath })
 
 export const favoriteFolders = (): Promise<Resp<FavoriteFolder[]>> =>
-  get('/admin/storage/collect/folders')
+  get('/admin/storage/collect/folders', undefined)
