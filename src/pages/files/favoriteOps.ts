@@ -1,6 +1,7 @@
 import type { Obj } from '~/api/types'
-import { FAVORITE_MOUNT, t } from '~/i18n'
+import { t } from '~/i18n'
 import * as fav from '~/state/favorite'
+const FAVORITE_MOUNT = fav.FAVORITE_MOUNT
 import { toast } from '~/ui/Toast'
 import { openMenu, type MenuItem } from '~/ui/Menu'
 import type { ActionCtx } from './actions'

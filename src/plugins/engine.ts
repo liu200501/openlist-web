@@ -1,10 +1,10 @@
 import { get, post } from '~/api/http'
 import { createSignal } from 'solid-js'
-import type { PluginIn, PluginItem, PluginMenuItem, PluginOut } from './types'
+import type { PluginIn, PluginItem, PluginMenuItem, PluginOut, PluginPermission } from './types'
 
 const KEY = 'olw.plugins_enabled'
 const MAX_PLUGINS = 8
-const DISALLOWED: PluginItem['permissions'] = ['fs:write', 'network:fetch']
+const DISALLOWED: PluginPermission[] = ['fs:write', 'network:fetch']
 
 const [enabled, setEnabledSignal] = createSignal(readEnabled())
 const [menuItems, setMenuItems] = createSignal<PluginMenuItem[]>([])

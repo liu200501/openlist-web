@@ -5,7 +5,9 @@
 
 const HEIF_EXT = /^.(heic|heif|hif|avif)$/i
 
-let libPromise: Promise<{ default: { instantiate: () => Promise<unknown> } }> | null = null
+// libheif-js is declared in env.d.ts; its runtime shape is checked defensively below.
+type HeifModule = typeof import('libheif-js')
+let libPromise: Promise<HeifModule> | null = null
 
 export function isHeif(name: string): boolean {
   const i = name.lastIndexOf('.')
@@ -26,10 +28,13 @@ export async function decodeHeic(url: string, name: string, signal?: AbortSignal
     if (signal?.aborted) return null
     libPromise ??= import('libheif-js')
     const mod = await libPromise
-    const heif = await mod.default.instantiate()
-    // libheif-js exposes a decode function on the instantiated WASM module; adapt by feature detection across builds.
-    const api = heif as unknown as Record<string, unknown>
-    const decode = (api.decode_buffer ?? api.HeifDecoder?.decode_buffer) as ((b: ArrayBuffer, e: string) => { image?: { display?: (w: number, h: number) => string } }) | undefined
+    const instantiate = mod.default?.instantiate ?? mod.instantiate
+    if (typeof instantiate !== 'function') return null
+    const heif = await instantiate() as Record<string, unknown>
+    // Different libheif-js builds expose different entry points; probe the common ones.
+    const decode = (heif.decode_buffer ?? heif.decodeBuffer ?? (heif as { HeifDecoder?: Record<string, unknown> }).HeifDecoder?.decode_buffer) as
+      | ((b: ArrayBuffer, e: string) => { image?: { display?: (w: number, h: number) => string } })
+      | undefined
     if (typeof decode !== 'function') return null
     const out = decode(buf, ext(name))
     const data = out?.image?.display?.(0, 0)

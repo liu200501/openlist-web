@@ -1,14 +1,21 @@
-/// <reference lib="webworker" />
 /**
  * Plugin sandbox. Each plugin runs in this Worker, with a deliberately tiny API exposed through `postMessage`. There is
  * no `window`, no DOM, no token and no localStorage here: a plugin cannot read credentials or forge the UI, even if its
  * code is malicious. Only the message types in `types.ts` cross the boundary.
+ *
+ * Note: we deliberately avoid a `/// <reference lib="webworker" />` triple-slash directive — it would add WebWorker
+ * globals to the whole program and break DOM code (e.g. `window.addEventListener('pagehide')`). Use a local scope type.
  */
-type InitMsg = { t: 'init'; plugins: PluginItem[] }
-type InMsg = PluginIn | InitMsg
 import type { PluginIn, PluginItem, PluginOut } from './types'
 
-const ctx = self as unknown as DedicatedWorkerGlobalScope
+type InitMsg = { t: 'init'; plugins: PluginItem[] }
+type InMsg = PluginIn | InitMsg
+type WorkerScope = {
+  postMessage(m: PluginOut): void
+  onmessage: ((e: { data: InMsg }) => void) | null
+}
+
+const ctx = self as unknown as WorkerScope
 const plugins = new Map<string, { permissions: Set<string>; script: string }>()
 const registered: { id: string; pluginId: string; label: string; action: 'notify' | 'refresh' }[] = []
 let fetchId = 0
@@ -49,7 +56,7 @@ function run(id: string) {
   }
 }
 
-ctx.onmessage = (e: MessageEvent<InMsg>) => {
+ctx.onmessage = (e) => {
   const msg = e.data
   if (msg.t === 'init') {
     for (const p of msg.plugins) {

@@ -6,11 +6,7 @@ import type { ViewCtx } from './context'
 import { createSubtitles } from './subs'
 import '~/styles/art-video.css'
 
-type ArtOption = Record<string, unknown>
-type ArtInstance = {
-  destroy: (b?: boolean) => void
-  on: (e: string, cb: (...a: unknown[]) => void) => void
-}
+type ArtInstance = { destroy: (b?: boolean) => void }
 
 /**
  * Enhanced video player with ArtPlayer + optional HLS / MPEG-TS / danmaku / ASS. All libraries are dynamically imported,
@@ -39,7 +35,8 @@ export function ArtVideoView(props: { ctx: ViewCtx }) {
         const isHls = /\.m3u8(\?|$)/i.test(url)
         const isTs = /\.ts(\?|$)/i.test(url)
 
-        const option: ArtOption = {
+        // ArtPlayer's Option type is strict about plugins; build the object loosely then pass it through.
+        const option: Record<string, unknown> = {
           container: host,
           url,
           setting: true,
@@ -71,12 +68,13 @@ export function ArtVideoView(props: { ctx: ViewCtx }) {
             h.attachMedia(art.video)
           })
         }
-        if (dmMod?.default && (ctx.data as unknown as { danmaku?: string }).danmaku) {
-          plugins.push(dmMod.default({ danmaku: (ctx.data as unknown as { danmaku: string }).danmaku }))
+        const danmaku = (ctx.data as unknown as { danmaku?: string }).danmaku
+        if (dmMod?.default && danmaku) {
+          plugins.push(dmMod.default({ danmaku }))
         }
         if (plugins.length) option.plugins = plugins
 
-        player = new Artplayer(option) as ArtInstance
+        player = new (Artplayer as unknown as new (o: Record<string, unknown>) => ArtInstance)(option)
         setReady(true)
       } catch {
         if (!cancelled) setFailed(true)
